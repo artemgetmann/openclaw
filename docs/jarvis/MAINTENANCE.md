@@ -2,6 +2,9 @@
 
 Status: active policy
 
+Jarvis is off. Before turning it back on, read
+[PR #1481](https://github.com/artemgetmann/openclaw/pull/1481).
+
 Jarvis is in maintenance mode, not general product development. This policy
 governs whether Jarvis work may start. It supersedes conflicting launch,
 onboarding, and expansion posture in stale planning material until the startup
