@@ -159,6 +159,7 @@ describe("transcribeAudioFile", () => {
                 models: [
                   expect.objectContaining({
                     maxBytes: 20 * MB,
+                    model: "gpt-transcribe",
                     provider: "jarvis-managed-openai",
                     type: "provider",
                   }),

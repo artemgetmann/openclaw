@@ -33,7 +33,10 @@ OPENAI_IMAGE_GENERATION_URL = "https://api.openai.com/v1/images/generations"
 OPENAI_IMAGE_EDIT_URL = "https://api.openai.com/v1/images/edits"
 OPENAI_IMAGE_GENERATION_MODEL = "gpt-image-2"
 OPENAI_AUDIO_TRANSCRIPTION_URL = "https://api.openai.com/v1/audio/transcriptions"
-OPENAI_AUDIO_TRANSCRIPTION_MODEL = "gpt-4o-mini-transcribe"
+OPENAI_AUDIO_TRANSCRIPTION_MODEL = "gpt-transcribe"
+# Installed clients still send this name. OpenAI retires it on 2027-02-26, so
+# accept it but always transcribe with the current model.
+LEGACY_OPENAI_AUDIO_TRANSCRIPTION_MODEL = "gpt-4o-mini-transcribe"
 TELEGRAM_BOT_API_BASE_URL = "https://api.telegram.org"
 MANAGED_UTILITY_TIMEOUT_SECONDS = 20.0
 # Podcast uploads and transcription take materially longer than small managed
@@ -1540,12 +1543,15 @@ def _optional_openai_audio_model(input_payload: dict[str, Any]) -> str:
     """Keep the launch path narrow while allowing the app's default STT model."""
 
     model = _optional_string(input_payload, "model")
-    if model and model != OPENAI_AUDIO_TRANSCRIPTION_MODEL:
+    if model and model not in (
+        OPENAI_AUDIO_TRANSCRIPTION_MODEL,
+        LEGACY_OPENAI_AUDIO_TRANSCRIPTION_MODEL,
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"openai.audio.transcribe input.model must be {OPENAI_AUDIO_TRANSCRIPTION_MODEL}",
         )
-    return model or OPENAI_AUDIO_TRANSCRIPTION_MODEL
+    return OPENAI_AUDIO_TRANSCRIPTION_MODEL
 
 
 def _optional_openai_image_model(input_payload: dict[str, Any]) -> str:
@@ -1830,7 +1836,8 @@ async def _openai_audio_transcribe(
     data: dict[str, str] = {"model": model}
     language = _optional_string(input_payload, "language")
     if language:
-        data["language"] = language
+        # gpt-transcribe replaces the singular `language` field.
+        data["languages[]"] = language
     prompt = _optional_string(input_payload, "prompt")
     if prompt:
         data["prompt"] = prompt

@@ -1776,7 +1776,9 @@ def test_openai_image_generate_validates_reference_images_before_provider_spend(
     )
 
 
-def test_openai_audio_transcribe_calls_provider_and_redacts_key(monkeypatch):
+@pytest.mark.parametrize("requested_model", ["gpt-transcribe", "gpt-4o-mini-transcribe", None])
+def test_openai_audio_transcribe_calls_provider_and_redacts_key(monkeypatch, requested_model):
+    # Installed clients keep sending the retired name, so it must still work.
     monkeypatch.setenv("JARVIS_BACKEND_ENV", "development")
     monkeypatch.setenv("JARVIS_BACKEND_API_TOKEN", "server-token")
     monkeypatch.setenv("OPENAI_API_KEY", "test-openai-provider-placeholder")
@@ -1785,8 +1787,9 @@ def test_openai_audio_transcribe_calls_provider_and_redacts_key(monkeypatch):
     def handler(request: httpx.Request) -> httpx.Response:
         assert str(request.url) == "https://api.openai.com/v1/audio/transcriptions"
         assert request.headers["authorization"] == "Bearer test-openai-provider-placeholder"
-        assert b'name="model"\r\n\r\ngpt-4o-mini-transcribe' in request.content
-        assert b'name="language"\r\n\r\nen' in request.content
+        assert b'name="model"\r\n\r\ngpt-transcribe\r\n' in request.content
+        assert b'name="languages[]"\r\n\r\nen\r\n' in request.content
+        assert b'name="language"' not in request.content
         assert b'name="prompt"\r\n\r\nTranscribe the audio.' in request.content
         assert b'name="file"; filename="voice.ogg"' in request.content
         assert b"fake-audio-bytes" in request.content
@@ -1807,7 +1810,7 @@ def test_openai_audio_transcribe_calls_provider_and_redacts_key(monkeypatch):
                 "fileBase64": "ZmFrZS1hdWRpby1ieXRlcw==",
                 "fileName": "voice.ogg",
                 "mimeType": "audio/ogg",
-                "model": "gpt-4o-mini-transcribe",
+                "model": requested_model,
                 "language": "en",
                 "prompt": "Transcribe the audio.",
             }
@@ -1821,12 +1824,35 @@ def test_openai_audio_transcribe_calls_provider_and_redacts_key(monkeypatch):
     assert body["result"]["provider"] == "openai"
     assert body["result"]["payload"] == {
         "text": "wake up my friend",
-        "model": "gpt-4o-mini-transcribe",
+        "model": "gpt-transcribe",
     }
     assert "test-openai-provider-placeholder" not in response.text
     assert (
         async_client_calls[0]["kwargs"]["timeout"]
         == OPENAI_AUDIO_TRANSCRIPTION_TIMEOUT_SECONDS
+    )
+
+
+def test_openai_audio_transcribe_rejects_other_models_before_provider_spend(monkeypatch):
+    monkeypatch.setenv("JARVIS_BACKEND_ENV", "development")
+    monkeypatch.setenv("JARVIS_BACKEND_API_TOKEN", "server-token")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-provider-placeholder")
+    reset_settings()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise AssertionError(f"unexpected provider request: {request.url}")
+
+    install_mock_async_client(monkeypatch, handler)
+
+    response = TestClient(app).post(
+        "/v1/managed/utilities/openai.audio.transcribe",
+        json={"input": {"fileBase64": "ZmFrZS1hdWRpby1ieXRlcw==", "model": "whisper-1"}},
+        headers=backend_token_headers(),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "openai.audio.transcribe input.model must be gpt-transcribe"
     )
 
 

@@ -62,7 +62,7 @@ describe("runCapability auto audio entries", () => {
       },
     });
     expect(result.outputs[0]?.text).toBe("ok");
-    expect(seenModel).toBe("gpt-4o-mini-transcribe");
+    expect(seenModel).toBe("gpt-transcribe");
     expect(result.decision.outcome).toBe("success");
   });
 
@@ -90,7 +90,7 @@ describe("runCapability auto audio entries", () => {
         },
       });
       expect(result.outputs[0]?.text).toBe("ok");
-      expect(seenModel).toBe("gpt-4o-mini-transcribe");
+      expect(seenModel).toBe("gpt-transcribe");
     } finally {
       if (previousNonModel === undefined) {
         delete process.env.OPENAI_NON_MODEL_API_KEY;

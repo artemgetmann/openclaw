@@ -8,7 +8,7 @@ import {
 } from "../shared.js";
 
 export const DEFAULT_OPENAI_AUDIO_BASE_URL = "https://api.openai.com/v1";
-const DEFAULT_OPENAI_AUDIO_MODEL = "gpt-4o-mini-transcribe";
+const DEFAULT_OPENAI_AUDIO_MODEL = "gpt-transcribe";
 
 function resolveModel(model?: string): string {
   const trimmed = model?.trim();
@@ -41,7 +41,9 @@ export async function transcribeOpenAiCompatibleAudio(
   form.append("file", blob, fileName);
   form.append("model", model);
   if (params.language?.trim()) {
-    form.append("language", params.language.trim());
+    // gpt-transcribe replaces `language` with `languages`; other models,
+    // including OpenAI-compatible providers, still take the singular field.
+    form.append(model === "gpt-transcribe" ? "languages[]" : "language", params.language.trim());
   }
   if (params.prompt?.trim()) {
     form.append("prompt", params.prompt.trim());

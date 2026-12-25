@@ -46,7 +46,7 @@ Note: Binary detection is best-effort across macOS/Linux/Windows; ensure the CLI
         enabled: true,
         maxBytes: 20971520,
         models: [
-          { provider: "openai", model: "gpt-4o-mini-transcribe" },
+          { provider: "openai", model: "gpt-transcribe" },
           {
             type: "cli",
             command: "whisper",
@@ -72,7 +72,7 @@ Note: Binary detection is best-effort across macOS/Linux/Windows; ensure the CLI
           default: "allow",
           rules: [{ action: "deny", match: { chatType: "group" } }],
         },
-        models: [{ provider: "openai", model: "gpt-4o-mini-transcribe" }],
+        models: [{ provider: "openai", model: "gpt-transcribe" }],
       },
     },
   },
@@ -119,7 +119,7 @@ Note: Binary detection is best-effort across macOS/Linux/Windows; ensure the CLI
         enabled: true,
         echoTranscript: true, // default is false
         echoFormat: '📝 "{transcript}"', // optional, supports {transcript}
-        models: [{ provider: "openai", model: "gpt-4o-mini-transcribe" }],
+        models: [{ provider: "openai", model: "gpt-transcribe" }],
       },
     },
   },
@@ -136,7 +136,7 @@ Note: Binary detection is best-effort across macOS/Linux/Windows; ensure the CLI
 - Default size cap is 20MB (`tools.media.audio.maxBytes`). Oversize audio is skipped for that model and the next entry is tried.
 - Tiny/empty audio files below 1024 bytes are skipped before provider/CLI transcription.
 - Default `maxChars` for audio is **unset** (full transcript). Set `tools.media.audio.maxChars` or per-entry `maxChars` to trim output.
-- OpenAI auto default is `gpt-4o-mini-transcribe`; set `model: "gpt-4o-transcribe"` for higher accuracy.
+- OpenAI auto default is `gpt-transcribe`.
 - Use `tools.media.audio.attachments` to process multiple voice notes (`mode: "all"` + `maxAttachments`).
 - Transcript is available to templates as `{{Transcript}}`.
 - `tools.media.audio.echoTranscript` is off by default; enable it to send transcript confirmation back to the originating chat before agent processing.

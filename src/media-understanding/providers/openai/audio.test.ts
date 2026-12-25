@@ -43,7 +43,7 @@ describe("transcribeOpenAiCompatibleAudio", () => {
     });
     const { url: seenUrl, init: seenInit } = getRequest();
 
-    expect(result.model).toBe("gpt-4o-mini-transcribe");
+    expect(result.model).toBe("gpt-transcribe");
     expect(result.text).toBe("hello");
     expect(seenUrl).toBe("https://api.example.com/v1/audio/transcriptions");
     expect(seenInit?.method).toBe("POST");
@@ -56,8 +56,9 @@ describe("transcribeOpenAiCompatibleAudio", () => {
 
     const form = seenInit?.body as FormData;
     expect(form).toBeInstanceOf(FormData);
-    expect(form.get("model")).toBe("gpt-4o-mini-transcribe");
-    expect(form.get("language")).toBe("en");
+    expect(form.get("model")).toBe("gpt-transcribe");
+    expect(form.getAll("languages[]")).toEqual(["en"]);
+    expect(form.has("language")).toBe(false);
     expect(form.get("prompt")).toBe("hello");
     const file = form.get("file") as Blob | { type?: string; name?: string } | null;
     expect(file).not.toBeNull();
@@ -67,6 +68,24 @@ describe("transcribeOpenAiCompatibleAudio", () => {
         expect(file.name).toBe("voice.wav");
       }
     }
+  });
+
+  it("keeps the singular language field for other models", async () => {
+    const { fetchFn, getRequest } = createRequestCaptureJsonFetch({ text: "hello" });
+
+    await transcribeOpenAiCompatibleAudio({
+      buffer: Buffer.from("audio-bytes"),
+      fileName: "voice.wav",
+      apiKey: "test-key",
+      timeoutMs: 1234,
+      model: "whisper-large-v3-turbo",
+      language: "en",
+      fetchFn,
+    });
+
+    const form = getRequest().init?.body as FormData;
+    expect(form.get("language")).toBe("en");
+    expect(form.has("languages[]")).toBe(false);
   });
 
   it("normalizes WhatsApp Ogg audio filenames for OpenAI uploads", async () => {
